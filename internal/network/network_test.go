@@ -11,6 +11,7 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"time"
 
 	"route-planner/internal/osm"
 	"route-planner/internal/osm/osmtest"
@@ -329,6 +330,25 @@ func TestClicksKeepBigAreasWithoutAConnection(t *testing.T) {
 	lat, lon := at(49.0135, 9.002)
 	if p, _ := n.NearestStart(lat, lon, 2000); p.Lat < 490130000 {
 		t.Errorf("the click went to the other town: %v", p)
+	}
+}
+
+func TestPointsFarAwayAreRefusedQuickly(t *testing.T) {
+	n, _ := build(t, square, nil)
+	done := make(chan bool)
+	go func() {
+		for _, p := range [][2]float64{{90, 9}, {-90, 9}, {89.9999, -180}, {0, 0}, {49, -180}, {49, 180}, {50, 9}} {
+			lat, lon := at(p[0], p[1])
+			if _, ok := n.Nearest(lat, lon, 2000); ok {
+				t.Errorf("found a road near %v", p)
+			}
+		}
+		close(done)
+	}()
+	select {
+	case <-done:
+	case <-time.After(2 * time.Second):
+		t.Fatal("the search takes too long")
 	}
 }
 

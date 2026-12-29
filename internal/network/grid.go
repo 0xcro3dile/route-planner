@@ -116,6 +116,10 @@ func (n *Network) nearest(lat, lon int32, limit float64, skip uint8) (Point, boo
 	north, east := metersPerDegree(float64(lat) / 1e7)
 	cellMeters := min(north, east) * cellSize / 1e7
 	row, column := n.cells.row(lat), n.cells.column(lon)
+	// Near the poles the cells are so narrow that the search below would not end
+	if rows := int(limit/(north*cellSize/1e7)) + 1; row < -rows || row >= n.cells.rows+rows {
+		return Point{}, false
+	}
 	best, found := Point{Meters: limit}, false
 	look := func(row, column int) {
 		for _, segment := range n.cells.cell(row, column) {
