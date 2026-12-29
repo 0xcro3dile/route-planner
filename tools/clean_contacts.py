@@ -1,24 +1,69 @@
 #!/usr/bin/env python3
 """Counts the contact details in a map file, or makes a copy of the file without them.
 
-These tags are contact details: phone, mobile, fax, email, website and everything that starts
-with "contact:". All other tags, points, roads and relations stay as they are.
+These tags are contact details:
+  - phone, mobile, fax, email, website and everything that starts with "contact:", except addresses
+  - phone, mobile, fax and email tags with other names, for example operator:phone
+  - every other tag with a phone number or an email address in its text, for example a description
+All other tags, points, roads and relations stay as they are.
 
 Install once:  pip install osmium
 Count:         python3 tools/clean_contacts.py map.osm.pbf
 Clean:         python3 tools/clean_contacts.py map.osm.pbf cleaned.osm.pbf
 """
+import re
 import sys
 from collections import Counter
+from functools import lru_cache
 from pathlib import Path
 
 import osmium
 
 NAMES = {"phone", "mobile", "fax", "email", "website"}
+ADDRESS = re.compile(r"contact:(?:street|housenumber|housename|postcode|city|suburb|place|country|address)$")
+OTHER_NAMES = re.compile(r"(?:^|[:_])(?:(?:tele)?phone|mobile|(?:tele)?fax|e?mail|sms|whatsapp)(?:[:_]|$)")
+CODES = re.compile(r"(?:^|[:_])(?:ref|gtfs)(?:[:_]|$)|^(?:addr|de|openGeoDB):")  # Long numbers, but no phones
+
+ONLY_NUMBER = re.compile(r"[\d\s+/().;,-]{3,}$")
+LINK = re.compile(r"https?://\S+")
+CHAT_LINK = re.compile(r"(?:wa\.me/|[?&]phone=)\+?\d{8}")
+EMAIL = re.compile(r"[\w.+-]+\s?(?:@|\(at\)|\[at\])\s?[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}", re.I)
+PHONE = re.compile(
+    r"""
+    (?:\+|(?<![\w.,/-])00)[1-9]\d{0,2}(?:[ /()-]*\d){7}                            # +49 7131 123456
+    | (?<![\w.,/-])0[ ]?(?:30|40|69|89|[1-9]\d(?:[ ]?\d){1,3})[ ]?[ /()–-][ ]?\d(?:[ /-]?\d){2}  # 07131/123456
+    | (?<![\w.,/-])0[1-9]\d{8,10}(?!\d)                                          # 07131123456
+    | \b(?:tele)?(?:fon|phone|fax)\b[^\w+(]*\(?\d(?:[ ./()-]*\d){3}               # Telefon: 12345
+    | \b(?:tel|handy|mobil)\b[^\w+(]*\(?\d(?:[ ./()-]*\d){3}                     # Tel. 12345
+    """,
+    re.I | re.X,
+)
+MAYBE = re.compile(r"\d\D{0,4}\d\D{0,4}\d|@|[(\[]at[)\]]", re.I)  # Quick test, because most values are short words
 
 
-def is_contact(key):
-    return key in NAMES or key.startswith("contact:")
+@lru_cache(maxsize=None)
+def kind(key):
+    if ADDRESS.match(key):
+        return "text"
+    if key in NAMES or key.startswith("contact:"):
+        return "contact"
+    if CODES.search(key):
+        return "code"
+    if OTHER_NAMES.search(key) and not key.endswith("code"):
+        return "other name"
+    return "text"
+
+
+def is_contact(key, value):
+    what = kind(key)
+    if what == "contact":
+        return True
+    if what == "code" or not MAYBE.search(value):
+        return False
+    if what == "other name" and ONLY_NUMBER.match(value) or CHAT_LINK.search(value):
+        return True
+    text = LINK.sub(" ", value)
+    return bool(EMAIL.search(text) or PHONE.search(text))
 
 
 def scan(source, writer=None):
@@ -28,10 +73,10 @@ def scan(source, writer=None):
     if writer:
         objects.handler_for_filtered(writer)  # Objects without any tag go straight into the copy
     for o in objects:
-        contacts = [tag.k for tag in o.tags if is_contact(tag.k)]
+        contacts = [tag.k for tag in o.tags if is_contact(tag.k, tag.v)]
         found.update(contacts)
         if writer:
-            writer.add(o.replace(tags=[tag for tag in o.tags if not is_contact(tag.k)]) if contacts else o)
+            writer.add(o.replace(tags=[tag for tag in o.tags if not is_contact(tag.k, tag.v)]) if contacts else o)
     return found
 
 
