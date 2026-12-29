@@ -35,6 +35,14 @@ REMOVED = [
     ("opening_hours", '"nach Vereinbarung unter 07161123456"'),
     ("operator", "Liegenschaftsamt, 07142/12-345"),
     ("contact:address", "Rathaus, Tel. 07131 123456"),
+    ("addr:full", "Allee 1, Tel. 07131 123456"),
+    ("addr:phone", "07131 123456"),
+    ("addr:email", "info@example.com"),
+    ("ref:store", "info@example.com"),
+    # Next to a link or inside it
+    ("url", "https://example.com;info@example.com"),
+    ("url", "https://example.com;07131 123456"),
+    ("url", "https://example.com/?email=info@example.com"),
 ]
 
 KEPT = [

@@ -22,10 +22,10 @@ import osmium
 NAMES = {"phone", "mobile", "fax", "email", "website"}
 ADDRESS = re.compile(r"contact:(?:street|housenumber|housename|postcode|city|suburb|place|country|address)$")
 OTHER_NAMES = re.compile(r"(?:^|[:_])(?:(?:tele)?phone|mobile|(?:tele)?fax|e?mail|sms|whatsapp)(?:[:_]|$)")
-CODES = re.compile(r"(?:^|[:_])(?:ref|gtfs)(?:[:_]|$)|^(?:addr|de|openGeoDB):")  # Long numbers, but no phones
+CODES = re.compile(r"(?:^|[:_])(?:ref|gtfs)(?:[:_]|$)|^(?:de|openGeoDB):")  # Long numbers, but no phones
 
 ONLY_NUMBER = re.compile(r"[\d\s+/().;,-]{3,}$")
-LINK = re.compile(r"https?://\S+")
+LINK = re.compile(r"https?://[^\s;,<>\"]+")
 CHAT_LINK = re.compile(r"(?:wa\.me/|[?&]phone=)\+?\d{8}")
 EMAIL = re.compile(r"[\w.+-]+\s?(?:@|\(at\)|\[at\])\s?[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}", re.I)
 PHONE = re.compile(
@@ -47,10 +47,10 @@ def kind(key):
         return "text"
     if key in NAMES or key.startswith("contact:"):
         return "contact"
-    if CODES.search(key):
-        return "code"
     if OTHER_NAMES.search(key) and not key.endswith("code"):
         return "other name"
+    if CODES.search(key):
+        return "code"
     return "text"
 
 
@@ -58,12 +58,11 @@ def is_contact(key, value):
     what = kind(key)
     if what == "contact":
         return True
-    if what == "code" or not MAYBE.search(value):
+    if not MAYBE.search(value):
         return False
-    if what == "other name" and ONLY_NUMBER.match(value) or CHAT_LINK.search(value):
+    if what == "other name" and ONLY_NUMBER.match(value) or CHAT_LINK.search(value) or EMAIL.search(value):
         return True
-    text = LINK.sub(" ", value)
-    return bool(EMAIL.search(text) or PHONE.search(text))
+    return what != "code" and PHONE.search(LINK.sub(" ", value)) is not None  # Links often contain long numbers
 
 
 def scan(source, writer=None):
