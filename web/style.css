@@ -1,0 +1,40 @@
+:root {
+  --ink: #1d2433;
+  --quiet: #5b6475;
+  --line: #d9d6ce;
+  --route: #1a56c4;
+  font: 15px/1.45 system-ui, sans-serif;
+  color: var(--ink);
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body { margin: 0; overflow: hidden; background: #f3f1eb; }
+
+canvas { display: block; width: 100vw; height: 100vh; height: 100dvh; touch-action: none; cursor: crosshair; }
+canvas.moving { cursor: grabbing; }
+canvas:focus-visible { outline: 3px solid var(--route); outline-offset: -3px; }
+
+.panel, .zoom, footer { position: fixed; background: #fff; border: 1px solid var(--line); }
+
+.panel { top: 16px; left: 16px; width: min(290px, calc(100vw - 32px)); padding: 16px 18px; border-radius: 10px; }
+h1 { margin: 0; font-size: 1.05rem; }
+.panel p { margin: 4px 0 0; color: var(--quiet); }
+
+dl { display: flex; gap: 28px; margin: 14px 0 0; }
+dt { color: var(--quiet); font-size: .85rem; }
+dd { margin: 0; font-size: 1.5rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+button { font: inherit; color: inherit; background: #fff; border: 1px solid var(--line); border-radius: 7px; cursor: pointer; }
+button:hover { background: #f3f1eb; }
+button:focus-visible, a:focus-visible { outline: 3px solid var(--route); outline-offset: 1px; }
+#clear { width: 100%; min-height: 40px; margin-top: 14px; }
+
+.zoom { right: 16px; bottom: 48px; display: grid; border-radius: 10px; overflow: hidden; }
+.zoom button { width: 44px; height: 44px; border: 0; border-radius: 0; font-size: 1.35rem; line-height: 1; }
+.zoom button:first-child { border-bottom: 1px solid var(--line); }
+.zoom button:focus-visible { outline-offset: -3px; }
+
+footer { right: 0; bottom: 0; display: flex; gap: 12px; padding: 4px 10px; border-width: 1px 0 0 1px; border-radius: 8px 0 0; font-size: .8rem; color: var(--quiet); }
+footer a { color: inherit; }

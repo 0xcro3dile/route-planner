@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Route planner</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script src="app.js" type="module"></script>
+</head>
+<body>
+<canvas id="map" tabindex="0" aria-label="Map. Arrow keys move it, plus and minus zoom, Enter sets a point in the middle."></canvas>
+
+<main class="panel">
+  <h1>Route planner</h1>
+  <p id="status" role="status">Loading the map …</p>
+  <dl id="result" hidden>
+    <div><dt>Time</dt><dd id="time"></dd></div>
+    <div><dt>Distance</dt><dd id="distance"></dd></div>
+  </dl>
+  <button id="clear" type="button" hidden>New route</button>
+</main>
+
+<div class="zoom">
+  <button id="zoom-in" type="button" aria-label="Zoom in">+</button>
+  <button id="zoom-out" type="button" aria-label="Zoom out">−</button>
+</div>
+
+<footer>
+  <span id="date"></span>
+  <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>
+</footer>
+</body>
+</html>

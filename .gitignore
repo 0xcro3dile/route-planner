@@ -1,0 +1,17 @@
+# Map data and saved road networks
+*.osm
+*.osm.*
+*.pbf
+*.network
+*.network.tmp
+
+# TypeScript tools
+node_modules/
+
+# Built program
+/route-planner
+/route-planner.exe
+
+# Python
+__pycache__/
+.venv/
